@@ -10,6 +10,7 @@ class AdventureStories {
         this.chapterCount = 1;
         this.storiesRead = parseInt(localStorage.getItem('storiesRead') || '0');
         this.apiKey = localStorage.getItem('openai_api_key') || '';
+        this.currentStoryCompleted = false;
         
         this.init();
     }
@@ -290,13 +291,17 @@ class AdventureStories {
 
         // Add randomization elements to ensure unique stories
         const randomElements = [
-            'mysterious', 'magical', 'ancient', 'hidden', 'enchanted', 'secret', 'forgotten', 'legendary'
+            'mysterious', 'magical', 'ancient', 'hidden', 'enchanted', 'secret', 'forgotten', 'legendary', 'glowing', 'floating', 'singing', 'dancing'
         ];
         const randomSettings = [
-            'forest', 'castle', 'cave', 'island', 'mountain', 'valley', 'city', 'village'
+            'forest', 'castle', 'cave', 'island', 'mountain', 'valley', 'city', 'village', 'library', 'playground', 'garden', 'treehouse', 'beach', 'meadow'
+        ];
+        const storyStarters = [
+            'discovers', 'finds', 'stumbles upon', 'is invited to', 'dreams about', 'receives a map to', 'hears a legend about', 'follows a trail to'
         ];
         const randomElement = randomElements[Math.floor(Math.random() * randomElements.length)];
         const randomSetting = randomSettings[Math.floor(Math.random() * randomSettings.length)];
+        const randomStarter = storyStarters[Math.floor(Math.random() * storyStarters.length)];
         const storyId = Date.now(); // Unique timestamp for each story
 
         let languageInstructions;
@@ -308,7 +313,7 @@ class AdventureStories {
             languageInstructions = 'Write the story in English. Format your response as: STORY: [story text] CHOICES: 1. [choice 1] 2. [choice 2]';
         }
 
-        return `Create a completely unique ${this.selectedTopic} adventure story for children (Story ID: ${storyId}). The main character is ${characterMap[this.selectedCharacter]} who discovers something ${randomElement} in a ${randomSetting}. Make it engaging, original, and age-appropriate for 6-8 year olds. Include 2-3 sentences of story, then provide exactly 2 choices for what happens next. Ensure this story is different from any previous stories. ${languageInstructions}`;
+        return `Create a completely unique ${this.selectedTopic} adventure story for children (Story ID: ${storyId}). The main character is ${characterMap[this.selectedCharacter]} who ${randomStarter} something ${randomElement} in a ${randomSetting}. Make it engaging, original, and age-appropriate for 6-8 year olds. Include 2-3 sentences of story, then provide exactly 2 choices for what happens next. Ensure this story is different from any previous stories. ${languageInstructions}`;
     }
 
     getContinuationPrompt(choice) {
@@ -321,7 +326,14 @@ class AdventureStories {
             languageInstructions = 'Continue in English. Format as: STORY: [story text] CHOICES: 1. [choice 1] 2. [choice 2]';
         }
 
-        return `Continue this story based on the choice: "${choice}". Keep it exciting and age-appropriate for 6-8 year olds. Write 2-3 sentences continuing the adventure, then provide exactly 2 new choices for what happens next. ${languageInstructions} Previous story context: ${this.currentStory}`;
+        // Add math challenges based on character (30% chance)
+        let mathInstructions = '';
+        if (Math.random() < 0.3) {
+            const maxNumber = this.selectedCharacter === 'vincent' ? 10 : 20;
+            mathInstructions = ` Sometimes include simple math problems in the choices (addition/subtraction up to ${maxNumber}) that the character needs to solve to proceed, like "Count 5 + 3 magical stones" or "Take away 7 - 2 enchanted items".`;
+        }
+
+        return `Continue this story based on the choice: "${choice}". Keep it exciting and age-appropriate for 6-8 year olds. Write 2-3 sentences continuing the adventure, then provide exactly 2 new choices for what happens next.${mathInstructions} ${languageInstructions} Previous story context: ${this.currentStory}`;
     }
 
     parseStoryResponse(response) {
@@ -384,8 +396,8 @@ class AdventureStories {
                     },
                     continue: [
                         {
-                            story: "The Triceratops happily munches the berries and becomes your friend! It offers you a ride on its back to explore the valley. You see a sparkling cave in the distance.",
-                            choices: ["Ride to the mysterious cave", "Ask to meet the other dinosaurs first"]
+                            story: "The Triceratops happily munches the berries and becomes your friend! It offers you a ride on its back to explore the valley. You see a sparkling cave guarded by 4 + 3 friendly baby dinosaurs.",
+                            choices: ["Count the 7 baby dinosaurs and enter the cave", "Ask to meet the other dinosaurs first"]
                         },
                         {
                             story: "From the tree, you watch the dinosaurs play together. A small Compsognathus climbs up to sit beside you. It chirps and points toward a hidden path.",
@@ -604,15 +616,14 @@ class AdventureStories {
         const displayText = this.selectedCapitals === 'uppercase' ? segment.story.toUpperCase() : segment.story;
         storyText.innerHTML = `<p class="story-text">${displayText}</p>`;
         
-        // Update progress first to check if story will be complete
-        // Ensure stories complete after 6-7 chapters (6 * 15 = 90, 7 * 15 = 105)
-        this.storyProgress = Math.min(this.storyProgress + 15, 100);
+        // Update progress - stories should have 8-10 chapters (10% per chapter)
+        this.storyProgress = Math.min(this.storyProgress + 10, 100);
         document.getElementById('progressBar').style.width = `${this.storyProgress}%`;
         
         // Clear and add choice buttons
         choicesContainer.innerHTML = '';
         
-        // Check if this is the final chapter
+        // Check if this is the final chapter (only at exactly 100%)
         const isLastChapter = this.storyProgress >= 100;
         
         segment.choices.forEach((choice, index) => {
@@ -669,9 +680,13 @@ class AdventureStories {
     }
 
     completeStory() {
-        this.storiesRead++;
-        localStorage.setItem('storiesRead', this.storiesRead.toString());
-        this.updateStoriesCount();
+        // Only increment if this story hasn't been completed yet
+        if (!this.currentStoryCompleted) {
+            this.storiesRead++;
+            localStorage.setItem('storiesRead', this.storiesRead.toString());
+            this.updateStoriesCount();
+            this.currentStoryCompleted = true;
+        }
         
         setTimeout(() => {
             const celebration = document.createElement('div');
@@ -709,6 +724,7 @@ class AdventureStories {
         this.currentStory = '';
         this.storyProgress = 0;
         this.chapterCount = 1;
+        this.currentStoryCompleted = false;
         
         // Reset UI
         document.querySelectorAll('.topic-btn, .character-btn, .language-btn, .capitals-btn').forEach(btn => {
@@ -716,7 +732,7 @@ class AdventureStories {
         });
         
         document.getElementById('chapterCount').textContent = '1';
-        document.getElementById('progressBar').style.width = '10%';
+        document.getElementById('progressBar').style.width = '0%';
         this.checkStartButton();
     }
 
