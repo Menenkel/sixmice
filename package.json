@@ -1,0 +1,37 @@
+{
+  "name": "adventure-stories",
+  "version": "1.0.0",
+  "description": "Interactive reading web app for children aged 6-8 with AI-powered storytelling",
+  "main": "index.html",
+  "scripts": {
+    "start": "python -m http.server 8000",
+    "serve": "npx serve .",
+    "dev": "npx live-server ."
+  },
+  "keywords": [
+    "children",
+    "reading",
+    "interactive",
+    "stories",
+    "education",
+    "kids",
+    "ai",
+    "chatgpt"
+  ],
+  "author": "Parent Developer",
+  "license": "MIT",
+  "dependencies": {},
+  "devDependencies": {},
+  "engines": {
+    "node": ">=14.0.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "local"
+  },
+  "browserslist": [
+    "last 2 versions",
+    "> 1%",
+    "not dead"
+  ]
+}
